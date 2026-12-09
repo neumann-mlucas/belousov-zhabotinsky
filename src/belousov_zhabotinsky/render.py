@@ -2,6 +2,7 @@
 
 import argparse
 import curses
+import time
 
 import numpy as np
 
@@ -155,6 +156,10 @@ def parse_args():
     return args
 
 
+# Target frame time; the key poll waits only for what the frame left over.
+FRAME_MS = 25
+
+
 def char_indices(grid):
     """Map species A to an index into the 10 ASCII / color slots.
 
@@ -208,6 +213,8 @@ def render(args):
     shown = np.full((height, width), -1)  # char index on screen per cell
 
     while True:
+        frame_start = time.perf_counter()
+
         # Update grid (some equations are 'slower' than others)
         for _ in range(step_size):
             grid = update_grid(grid, size, coefficients)
@@ -222,9 +229,11 @@ def render(args):
         shown = idx
 
         screen.refresh()
-        screen.timeout(25)
 
-        # Ends rendering
+        # Any key ends rendering. getch() doubles as the frame limiter: it waits
+        # out the rest of FRAME_MS, or returns at once when the frame ran long.
+        elapsed_ms = (time.perf_counter() - frame_start) * 1000
+        screen.timeout(max(0, round(FRAME_MS - elapsed_ms)))
         if screen.getch() != -1:
             curses.endwin()
             break
