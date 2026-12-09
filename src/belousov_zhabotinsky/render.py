@@ -158,6 +158,9 @@ def parse_args():
 
 # Target frame time; the key poll waits only for what the frame left over.
 FRAME_MS = 25
+# Simulation share of a frame. The rest is left for drawing, so the frame rate
+# stays steady and a slow machine runs the simulation slower instead.
+SIM_BUDGET_S = 0.015
 
 
 def char_indices(grid):
@@ -215,9 +218,12 @@ def render(args):
     while True:
         frame_start = time.perf_counter()
 
-        # Update grid (some equations are 'slower' than others)
+        # Update grid: up to step_size steps (some equations are 'slower' than
+        # others), stopping early when the frame's simulation budget is spent
         for _ in range(step_size):
             grid = update_grid(grid, size, coefficients)
+            if time.perf_counter() - frame_start > SIM_BUDGET_S:
+                break
 
         # Redraw only the cells whose character changed since the last frame
         idx = char_indices(grid)
