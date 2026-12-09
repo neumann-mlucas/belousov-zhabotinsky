@@ -32,3 +32,13 @@ def test_custom_coefficients_override_defaults(monkeypatch):
     argv = ["belousov-zhabotinsky", "-coef", "0.5", "0.6", "0.7"]
     monkeypatch.setattr("sys.argv", argv)
     assert tuple(parse_args().coefficients) == (0.5, 0.6, 0.7)
+
+
+def test_char_indices_match_int_truncation_and_list_wrap():
+    import numpy as np
+
+    from belousov_zhabotinsky.render import char_indices
+
+    values = np.array([[0.0, 0.05, 0.99, 0.5, -0.05, -0.55, -0.99]])
+    want = [list(range(10))[int(v * 10)] for v in values[0]]
+    assert char_indices(values[np.newaxis]).tolist() == [want]

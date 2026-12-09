@@ -4,6 +4,7 @@ import pytest
 from belousov_zhabotinsky.functions import (
     add_perturbation,
     apply_convolution,
+    apply_gaussian_laplacian,
     apply_laplacian,
     calc_bz,
     init_grid,
@@ -78,3 +79,31 @@ def test_update_keeps_shape_and_bounds(update, dim, coefficients, low, high):
     assert np.isfinite(grid).all()
     assert grid.min() >= low
     assert grid.max() <= high
+
+
+@pytest.mark.parametrize("shape", [(24, 32), (60, 240), (7, 9)])
+def test_gaussian_laplacian_matches_scipy(shape):
+    from scipy.ndimage import gaussian_laplace
+
+    size = (2, *shape)
+    grid = np.random.default_rng(1).random(size)
+    expected = np.stack(
+        [
+            c * gaussian_laplace(g, sigma=3, mode="wrap")
+            for c, g in zip((1, 100), grid, strict=True)
+        ]
+    )
+    np.testing.assert_allclose(
+        apply_gaussian_laplacian(grid, size), expected, rtol=1e-9, atol=1e-12
+    )
+
+
+def test_convolution_matches_box_filter():
+    from scipy.signal import convolve2d
+
+    grid = np.random.default_rng(2).random(SIZE)
+    box = np.ones((3, 3)) / 9
+    expected = np.stack(
+        [convolve2d(g, box, mode="same", boundary="wrap") for g in grid]
+    )
+    np.testing.assert_allclose(apply_convolution(grid, SIZE), expected, atol=1e-12)

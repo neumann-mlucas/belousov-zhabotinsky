@@ -3,6 +3,8 @@
 import argparse
 import curses
 
+import numpy as np
+
 from .functions import (
     RNG,
     add_perturbation,
@@ -153,6 +155,14 @@ def parse_args():
     return args
 
 
+def char_indices(grid):
+    """Map species A to an index into the 10 ASCII / color slots.
+
+    Truncates toward zero like int(). Negative values (Cahn-Hilliard runs in
+    [-1, 1]) wrap the way a negative list index does."""
+    return np.trunc(grid[0] * 10).astype(int) % 10
+
+
 def init_screen(args):
     """Set ncurses screen and returns the screen object"""
 
@@ -194,35 +204,22 @@ def render(args):
     if args.add_perturbation:
         grid = add_perturbation(grid, size)
 
-    # Error on addstr(height, width)
-    grid_idxs = [(i, j) for i in range(height) for j in range(width)]
-    grid_idxs.pop()
+    attrs = [curses.color_pair(c) | curses.A_BOLD for c in colors]
+    shown = np.full((height, width), -1)  # char index on screen per cell
 
     while True:
         # Update grid (some equations are 'slower' than others)
         for _ in range(step_size):
             grid = update_grid(grid, size, coefficients)
 
-        # Update screen
-        for line, column in grid_idxs:
-            # Array values are floats, indexes are ints
-            idx = int(grid[0, line, column] * 10)
-
-            # Get current char and calculate new char
-            now_char = screen.inch(line, column) | curses.A_CHARTEXT
-            new_char = asciis[idx]
-
-            # Update only if char has changed
-            if now_char != new_char:
-                new_color = curses.color_pair(colors[idx]) | curses.A_BOLD
-                screen.addstr(
-                    line,
-                    column,
-                    new_char,
-                    new_color,
-                )
-            else:
-                continue
+        # Redraw only the cells whose character changed since the last frame
+        idx = char_indices(grid)
+        changed = idx != shown
+        changed[-1, -1] = False  # addstr on the bottom-right cell raises
+        for line, column in zip(*np.nonzero(changed), strict=True):
+            k = idx[line, column]
+            screen.addstr(int(line), int(column), asciis[k], attrs[k])
+        shown = idx
 
         screen.refresh()
         screen.timeout(25)
