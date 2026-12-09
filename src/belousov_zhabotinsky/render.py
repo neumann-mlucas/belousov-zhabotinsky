@@ -1,16 +1,25 @@
 #!/usr/bin/python
 
-import curses
 import argparse
+import curses
 
-from .functions import *
+from .functions import (
+    RNG,
+    add_perturbation,
+    init_grid,
+    update_bz,
+    update_ch,
+    update_fn,
+    update_gs,
+    variable_coefficients,
+)
 
 
 def parse_args():
 
     COEFFICIENTS = (1.0, 1.0, 1.0)
-    COLORS = np.random.choice(6, 10) + 1  # valid range is 1-7
-    ASCIIS = list(map(lambda x: " .:?!@~¨*&+"[x], np.random.choice(10, 10)))
+    COLORS = RNG.choice(6, 10) + 1  # valid range is 1-7
+    ASCIIS = [" .:?!@~¨*&+"[x] for x in RNG.choice(10, 10)]
 
     # ASCIIS = (" ", ".", " ", ":", "*", "*", "#", "#", "@", "@")
     # COLORS = (1, 1, 2, 2, 2, 3, 3, 3, 7, 1)
@@ -145,7 +154,7 @@ def parse_args():
 
 
 def init_screen(args):
-    """ Set ncurses screen and returns the screen object """
+    """Set ncurses screen and returns the screen object"""
 
     screen = curses.initscr()
     curses.curs_set(0)
@@ -165,7 +174,7 @@ def init_screen(args):
 
 
 def render(args):
-    """ Initializes grid then update and render it ad infinitum """
+    """Initializes grid then update and render it ad infinitum"""
 
     # Local variables are faster than objects attributes
     asciis = args.asciis
@@ -190,14 +199,12 @@ def render(args):
     grid_idxs.pop()
 
     while True:
-
         # Update grid (some equations are 'slower' than others)
         for _ in range(step_size):
             grid = update_grid(grid, size, coefficients)
 
         # Update screen
         for line, column in grid_idxs:
-
             # Array values are floats, indexes are ints
             idx = int(grid[0, line, column] * 10)
 
@@ -209,7 +216,10 @@ def render(args):
             if now_char != new_char:
                 new_color = curses.color_pair(colors[idx]) | curses.A_BOLD
                 screen.addstr(
-                    line, column, new_char, new_color,
+                    line,
+                    column,
+                    new_char,
+                    new_color,
                 )
             else:
                 continue

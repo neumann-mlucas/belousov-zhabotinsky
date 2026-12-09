@@ -41,16 +41,17 @@ Inspired by the following blog posts:
 
 ## Installation
 
-> *Should work in any python3 version*
+Requires Python 3.12+. Install the command with [uv](https://docs.astral.sh/uv/):
 
-> *Needs numpy and scipy*
+`uv tool install git+https://github.com/neumann-mlucas/belousov-zhabotinsky`
 
-> See piplock file
+For the matplotlib plot script, add the `plot` extra:
 
-You can pip install the python module with the following command
+`uv tool install "belousov-zhabotinsky[plot] @ git+https://github.com/neumann-mlucas/belousov-zhabotinsky"`
 
-`pip install --user belousov-zhabotinsky`
+## Development
 
+Run `just` to list the recipes. Run `just check` before you commit: it runs ruff, mypy, and pytest.
 
 ## Usage
 
@@ -58,7 +59,7 @@ You can pip install the python module with the following command
 
 or
 
-`$ python -m belousov-zhabotinsky`
+`$ python -m belousov_zhabotinsky`
 
 Check cli options with:
 
@@ -69,7 +70,7 @@ You can exit the program by pressing any key
 - Gray-Scott mode requires a terminal size bigger than 100x100 to work properly
 - There's a **plot.py** script thay can be use to plot the system in matplotlib.
 
-`$ python -m belousov-zhabotinsky.plot`
+`$ uv run --extra plot python -m belousov_zhabotinsky.plot`
 
 ## Future
 

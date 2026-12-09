@@ -1,0 +1,48 @@
+[project]
+name = "belousov-zhabotinsky"
+version = "0.7.0"
+description = "Simulation of the Belousov-Zhabotinsky reaction with ASCII characters"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Lucas Stefan Minuzzi Neumann", email = "neumannmlucas@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = ["numpy>=2", "scipy>=1.13"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Environment :: Console :: Curses",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.8"]
+
+[project.urls]
+Repository = "https://github.com/neumann-mlucas/belousov-zhabotinsky"
+
+[project.scripts]
+belousov-zhabotinsky = "belousov_zhabotinsky.render:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "mypy"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+default-groups = ["dev"]
+exclude-newer = "7 days"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PIE", "RET", "PTH", "NPY"]
+
+[tool.mypy]
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["scipy.*", "matplotlib.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

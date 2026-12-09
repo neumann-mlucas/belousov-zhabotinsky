@@ -1,44 +1,45 @@
 import numpy as np
+from scipy.ndimage import gaussian_laplace, laplace, rotate
 from scipy.signal import convolve2d
 
-from scipy.ndimage import laplace
-from scipy.ndimage import gaussian_laplace
-from scipy.ndimage.interpolation import rotate
+RNG = np.random.default_rng()
 
 
 def rotate_grid(grid, symmetry):
-    """ Average rotate a given grid """
+    """Average rotate a given grid"""
 
     rotation = 360 / symmetry
-    out = np.mean(
+    return np.mean(
         [
-            rotate(grid, rotation * i, reshape=False, mode="wrap",)
+            rotate(
+                grid,
+                rotation * i,
+                reshape=False,
+                mode="wrap",
+            )
             for i in range(symmetry)
         ],
         axis=0,
     )
-    return out
 
 
 def init_grid(size, symmetry):
-    """ Initialize three two dimensional grids to represent the spacial
-    distribution / concentration of the species A, B and C """
+    """Initialize three two dimensional grids to represent the spacial
+    distribution / concentration of the species A, B and C"""
 
     dim, *shape = size
 
     # Applies rotate to get a symmetrical grid
     out = []
     for _ in range(dim):
-        grid = np.random.random(shape)
+        grid = RNG.random(shape)
         grid = rotate_grid(grid, symmetry)
         out.append(grid)
-    out = np.stack(out)
-
-    return out
+    return np.stack(out)
 
 
 def variable_coefficients(coefficients, size):
-    """ Returns a grid of coeficent values """
+    """Returns a grid of coeficent values"""
 
     dim, height, width = size
 
@@ -54,13 +55,13 @@ def variable_coefficients(coefficients, size):
     x = px.reshape((height, 1))
     y = py.reshape((1, width))
 
-    out[0] *= 1 + 0.4 * np.cos((x * y))
+    out[0] *= 1 + 0.4 * np.cos(x * y)
 
     return out
 
 
 def add_perturbation(grid, size):
-    """ Add a pertubation in the center of a given grid """
+    """Add a pertubation in the center of a given grid"""
 
     dim, height, width = size
     cv, ch = [i // 2 for i in (height, width)]
@@ -79,7 +80,7 @@ def add_perturbation(grid, size):
 
 
 def apply_convolution(grid, size):
-    """ Calculates the local average concentration """
+    """Calculates the local average concentration"""
 
     kernel = np.ones((3, 3)) / 9
 
@@ -91,7 +92,7 @@ def apply_convolution(grid, size):
 
 
 def apply_gaussian_laplacian(grid, size, coefficients=(1, 100)):
-    """ Calculates the local diffusion """
+    """Calculates the local diffusion"""
 
     dim = size[0]
     out = np.zeros(size)
@@ -102,7 +103,7 @@ def apply_gaussian_laplacian(grid, size, coefficients=(1, 100)):
 
 
 def apply_laplacian(grid, size, coefficients=(1, 100)):
-    """ Calculates the local diffusion """
+    """Calculates the local diffusion"""
 
     dim = size[0]
     out = np.zeros(size)
@@ -113,7 +114,7 @@ def apply_laplacian(grid, size, coefficients=(1, 100)):
 
 
 def calc_bz(grid, size, coefficients=(1, 1, 1)):
-    """ Apply the Belousov-Zhabotinsky equations to a given grid (three species system) """
+    """Apply the Belousov-Zhabotinsky equations to a grid (three species system)"""
 
     a, b, c = coefficients
 
@@ -127,20 +128,16 @@ def calc_bz(grid, size, coefficients=(1, 1, 1)):
 
 
 def calc_ch(grid, size, coefficients=(0.5,)):
-    """ Apply the Cahn-Hilliard to a given grid"""
+    """Apply the Cahn-Hilliard to a given grid"""
 
     a, *_ = coefficients
 
-    out = np.zeros(size)
-
     diff = apply_laplacian(grid, size, coefficients=(1,))
-    out = grid ** 3 - grid - a * diff
-
-    return out
+    return grid**3 - grid - a * diff
 
 
 def calc_fn(grid, size, coefficients=(-0.005, 10)):
-    """ Apply the FitzHugh-Nagumo equations to a given grid"""
+    """Apply the FitzHugh-Nagumo equations to a given grid"""
 
     a, b, *_ = coefficients
 
@@ -153,7 +150,7 @@ def calc_fn(grid, size, coefficients=(-0.005, 10)):
 
 
 def calc_gs(grid, size, coefficients=(0.0374, 0.0584)):
-    """ Apply the Gray-Scott equations to a given grid"""
+    """Apply the Gray-Scott equations to a given grid"""
 
     a, b, *_ = coefficients
 
@@ -184,7 +181,7 @@ def update_bz(grid, size, coefficients):
 
 
 def update_bz_laplacian(grid, size, coefficients):
-    """Propagate the Beloousov-Zhabotinsky reaction equations for a given grid (DOES NOT WORK)"""
+    """Propagate the Belousov-Zhabotinsky equations with a laplacian (DOES NOT WORK)"""
 
     # Hard coded time step
     DT = 0.01
